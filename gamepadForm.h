@@ -45,6 +45,9 @@
 #include "connectionManager.h"
 #include "strategy.h"
 
+class QNetworkAccessManager;
+class QNetworkReply;
+
 namespace Ui {
 class GamepadForm;
 }
@@ -186,7 +189,8 @@ private:
 	/// object that encapsulates logic with commands
 	Strategy *strategy { nullptr }; // Doesn't have ownership
 
-
+	QNetworkAccessManager* mManager;
+	QPointer<QNetworkReply> mCurrentVideoReply;
 	QHash<int, QPushButton*> controlButtonsHash;
 
 	QShortcut *shortcut { nullptr }; // TODO [Doesn't have | Has] ownership

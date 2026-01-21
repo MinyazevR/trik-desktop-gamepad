@@ -21,7 +21,8 @@
 
 #include <QtWidgets/QMessageBox>
 #include <QtGui/QKeyEvent>
-
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
 #include <QtNetwork/QNetworkRequest>
 #include <QtGui/QFontDatabase>
 
@@ -34,6 +35,7 @@ GamepadForm::GamepadForm()
 	: mUi(new Ui::GamepadForm())
 	, strategy(Strategy::getStrategy(Strategies::standartStrategy,this))
 	, mSettings(QSettings::Format::NativeFormat, QSettings::Scope::UserScope, "CyberTech Labs", "desktop-gamepad")
+	, mManager(new QNetworkAccessManager(this))
 {
 	mUi->setupUi(this);
 	this->installEventFilter(this);
@@ -175,17 +177,25 @@ void GamepadForm::restartVideoStream()
 	const auto &cIp = mSettings.value("cameraIp").toString();
 	const auto &cPort = mSettings.value("cameraPort").toString();
 	const auto status = player->mediaStatus();
-	if (status == QMediaPlayer::NoMedia || status == QMediaPlayer::EndOfMedia || status == QMediaPlayer::InvalidMedia) {
-		const QString url = "http://" + cIp + ":" + cPort + "/?action=stream&filename=noname.jpg";
-		// QNetworkRequest nr = QNetworkRequest(url);
-		// nr.setPriority(QNetworkRequest::LowPriority);
-		// nr.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysCache);
+	player->stop();
+
+	// @todo: It is normal to deal with the problem of the
+	// task through player->setMedia with a url without a network manager.
+	const QString url = "http://" + cIp + ":" + cPort + "/?action=stream&filename=noname.jpg";
+	// QNetworkRequest nr = QNetworkRequest(url);
+	// nr.setPriority(QNetworkRequest::LowPriority);
+	// nr.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysCache);
 #ifdef TRIK_USE_QT6
 		player->setSource(QUrl(url));
 #else
-		player->setMedia(QUrl(url));
-#endif
+	if (mCurrentVideoReply) {
+		mCurrentVideoReply->abort();
+		mCurrentVideoReply->deleteLater();
 	}
+
+	mCurrentVideoReply = mManager->get(QNetworkRequest(url));
+	player->setMedia(QMediaContent(), mCurrentVideoReply);
+#endif
 }
 
 void GamepadForm::checkSocket(QAbstractSocket::SocketState state)
